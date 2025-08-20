@@ -1,0 +1,155 @@
+const asyncHandler = require("express-async-handler");
+const Blog = require("../models/blog.model");
+const ApiError = require("../utils/ApiError");
+const ApiResponse = require("../utils/ApiResponse");
+
+const createPost = asyncHandler(async (req, res) => {
+  const { title, excerpts, content, tags, category, readTime, slug, status, accessLevel, thumbnail } = req.body;
+
+  if (!title?.trim() || !excerpts?.trim() || !content?.trim()) {
+    throw new ApiError(400, "Title, excerpts, and content are required");
+  }
+
+  if (!req.user?._id) {
+    throw new ApiError(401, "Unauthorized - Please login to create a post");
+  }
+
+  const blog = new Blog({
+    title: title.trim(),
+    excerpts: excerpts.trim(),
+    content: content, // Preserve line breaks
+    author: req.user._id,
+    tags: Array.isArray(tags) ? tags : [],
+    category: category?.trim() || "Other",
+    thumbnail: thumbnail?.trim() || "",
+    readTime: readTime?.trim() || "",
+    slug: slug?.trim() || title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""),
+    status: status || "draft",
+    accessLevel: accessLevel || "free",
+  });
+
+  await blog.save();
+
+  const populatedBlog = await Blog.findById(blog._id).populate("author", "fullname avatar username");
+  const blogObj = populatedBlog.toObject();
+  const responseData = {
+    ...blogObj,
+    authorId: blogObj.author._id,
+    author: blogObj.author.username || blogObj.author.fullname,
+    authorImg: blogObj.author.avatar || "/images/fallback.jpg",
+  };
+  delete responseData.__v;
+  delete responseData.author._id;
+  delete responseData.author.fullname;
+  delete responseData.author.avatar;
+  delete responseData.author.username;
+
+  return res
+    .status(201)
+    .json(new ApiResponse(201, responseData, "Blog post created successfully"));
+});
+
+const updatePost = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { title, excerpts, content, slug, tags, category, thumbnail, status, accessLevel, readTime } = req.body;
+
+  if (!title?.trim() || !excerpts?.trim() || !content?.trim()) {
+    throw new ApiError(400, "Title, excerpts, and content are required");
+  }
+
+  if (!req.user?._id) {
+    throw new ApiError(401, "Unauthorized - Please login to update a post");
+  }
+
+  const blog = await Blog.findById(id);
+  if (!blog) {
+    throw new ApiError(404, "Blog not found");
+  }
+
+  if (blog.author.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, "Forbidden - You can only update your own posts");
+  }
+
+  blog.title = title.trim();
+  blog.excerpts = excerpts.trim();
+  blog.content = content; // Preserve line breaks
+  blog.slug = slug?.trim() || blog.slug;
+  blog.tags = Array.isArray(tags) ? tags : blog.tags;
+  blog.category = category?.trim() || blog.category;
+  blog.thumbnail = thumbnail?.trim() || blog.thumbnail;
+  blog.status = status || blog.status;
+  blog.accessLevel = accessLevel || blog.accessLevel;
+  blog.readTime = readTime?.trim() || blog.readTime;
+  blog.updatedAt = Date.now();
+
+  await blog.save();
+
+  const populatedBlog = await Blog.findById(id).populate("author", "fullname avatar username");
+  const blogObj = populatedBlog.toObject();
+  const responseData = {
+    ...blogObj,
+    authorId: blogObj.author._id,
+    author: blogObj.author.username || blogObj.author.fullname,
+    authorImg: blogObj.author.avatar || "/images/fallback.jpg",
+  };
+  delete responseData.__v;
+  delete responseData.author._id;
+  delete responseData.author.fullname;
+  delete responseData.author.avatar;
+  delete responseData.author.username;
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, responseData, "Blog post updated successfully"));
+});
+
+const getBlogBySlug = asyncHandler(async (req, res) => {
+  const { slug } = req.params;
+
+  const blog = await Blog.findOne({ slug }).populate("author", "fullname avatar username");
+  if (!blog) {
+    throw new ApiError(404, "Blog not found");
+  }
+
+  const blogObj = blog.toObject();
+  const responseData = {
+    ...blogObj,
+    authorId: blogObj.author._id,
+    author: blogObj.author.username || blogObj.author.fullname,
+    authorImg: blogObj.author.avatar || "/images/fallback.jpg",
+  };
+  delete responseData.__v;
+  delete responseData.author._id;
+  delete responseData.author.fullname;
+  delete responseData.author.avatar;
+  delete responseData.author.username;
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, responseData, "Blog fetched successfully"));
+});
+
+const getUserBlogs = asyncHandler(async (req, res) => {
+  if (!req.user?._id) {
+    throw new ApiError(401, "Unauthorized - Please login to view your blogs");
+  }
+
+  const blogs = await Blog.find({ author: req.user._id }).populate("author", "fullname avatar username");
+  const formattedBlogs = blogs.map((blog) => {
+    const blogObj = blog.toObject();
+    return {
+      ...blogObj,
+      authorId: blogObj.author._id,
+      author: blogObj.author.username || blogObj.author.fullname,
+      authorImg: blogObj.author.avatar || "/images/fallback.jpg",
+      __v: undefined,
+      author: { _id: undefined, fullname: undefined, avatar: undefined, username: undefined },
+    };
+  });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, formattedBlogs, "User blogs fetched successfully"));
+});
+
+module.exports = { getBlogBySlug, updatePost, getUserBlogs, createPost };
