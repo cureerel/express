@@ -4,11 +4,11 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
-  uploadOnCloudinary, 
-  deleteFromCloudinary, 
+  uploadOnCloudinary,
+  deleteFromCloudinary,
   uploadVideoOnCloudinary,
   checkResourceExists,
-  getPublicIdFromUrl
+  getPublicIdFromUrl,
 } from "../utils/cloudinary.js";
 import { escapeRegex } from "../utils/validation.utils.js";
 
@@ -21,7 +21,10 @@ const getAllVideos = asyncHandler(async (req, res) => {
     const limitNum = parseInt(limit) || 10;
 
     const videos = await Video.find()
-      .populate("owner", " -password -email -refreshToken -fullname -coverImage -createdAt -updatedAt")
+      .populate(
+        "owner",
+        " -password -email -refreshToken -fullname -coverImage -createdAt -updatedAt"
+      )
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum);
 
@@ -34,7 +37,6 @@ const getAllVideos = asyncHandler(async (req, res) => {
   } catch (error) {
     throw new ApiError(500, "Failed to fetch videos", error);
   }
-
 });
 //#endregion
 
@@ -58,20 +60,20 @@ const publishAVideo = asyncHandler(async (req, res) => {
     }
 
     console.log("Starting file uploads...");
-    
+
     // Upload files to Cloudinary in parallel
     const [thumbnail, video] = await Promise.all([
       uploadOnCloudinary(thumbnailLocalPath, user.folderId || "thumbnails"),
-      uploadVideoOnCloudinary(videoLocalPath, user.folderId || "videos")
+      uploadVideoOnCloudinary(videoLocalPath, user.folderId || "videos"),
     ]);
 
     // Store uploaded resources for cleanup if needed
     uploadedThumbnail = thumbnail;
     uploadedVideo = video;
 
-    console.log("Upload results:", { 
-      videoUploaded: !!video, 
-      thumbnailUploaded: !!thumbnail 
+    console.log("Upload results:", {
+      videoUploaded: !!video,
+      thumbnailUploaded: !!thumbnail,
     });
 
     if (!video || !thumbnail) {
@@ -85,33 +87,39 @@ const publishAVideo = asyncHandler(async (req, res) => {
       title: title || "New Video",
       description: description || "",
       duration: video.duration || 0,
-      isPublished: isPublished === 'true' || isPublished === true,
+      isPublished: isPublished === "true" || isPublished === true,
       owner: user._id,
-      thumbnail: thumbnail.secure_url,   // Matches schema: thumbnail (String)
-      videofile: video.secure_url        // FIXED: videofile (lowercase 'f') to match schema
+      thumbnail: thumbnail.secure_url, // Matches schema: thumbnail (String)
+      videofile: video.secure_url, // FIXED: videofile (lowercase 'f') to match schema
     });
 
     const savedVideo = await newVideo.save();
     console.log("Video saved successfully:", savedVideo._id);
 
-    res.status(201).json(new ApiResponse(201, savedVideo, "Video published successfully"));
-
+    res
+      .status(201)
+      .json(new ApiResponse(201, savedVideo, "Video published successfully"));
   } catch (error) {
     console.error("Video publishing error:", error);
-    
+
     // Clean up uploaded files if video creation fails
     if (uploadedVideo && uploadedVideo.public_id) {
       console.log("Cleaning up uploaded video:", uploadedVideo.public_id);
       try {
-        await cloudinary.uploader.destroy(uploadedVideo.public_id, { resource_type: "video" });
+        await cloudinary.uploader.destroy(uploadedVideo.public_id, {
+          resource_type: "video",
+        });
         console.log("Video cleanup successful");
       } catch (cleanupErr) {
         console.warn("Video cleanup failed:", cleanupErr.message);
       }
     }
-    
+
     if (uploadedThumbnail && uploadedThumbnail.public_id) {
-      console.log("Cleaning up uploaded thumbnail:", uploadedThumbnail.public_id);
+      console.log(
+        "Cleaning up uploaded thumbnail:",
+        uploadedThumbnail.public_id
+      );
       try {
         await cloudinary.uploader.destroy(uploadedThumbnail.public_id);
         console.log("Thumbnail cleanup successful");
@@ -139,7 +147,7 @@ const getVideoById = asyncHandler(async (req, res) => {
 
     const video = await Video.findById({ _id: videoId }).populate(
       "owner",
-      "-password -email",
+      "-password -email"
     );
 
     if (!video) {
@@ -185,13 +193,13 @@ const updateVideo = asyncHandler(async (req, res) => {
       thumbnail,
     },
     // new: true so it returns us the newely updated document
-    { new: true },
+    { new: true }
   );
 
   res
     .status(200)
     .json(
-      new ApiResponse(200, updatedVideo, "Video details updated successfully"),
+      new ApiResponse(200, updatedVideo, "Video details updated successfully")
     );
 });
 //#endregion

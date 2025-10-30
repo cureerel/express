@@ -36,8 +36,17 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 //std middlewares
-app.use(express.json({ limit: "16kb" }));
-app.use(express.urlencoded({ extended: true, limit: "16kb" }));
+app.use(
+  express.json({
+    limit: "16kb",
+  })
+);
+app.use(
+  express.urlencoded({
+    extended: true,
+    limit: "16kb",
+  })
+);
 app.use(express.static("public"));
 app.use(express.static(path.join(process.cwd(), "public")));
 app.use(cookieParser());
@@ -56,7 +65,7 @@ import commentRouter from "./routes/comment.routes.js";
 import playlistRouter from "./routes/playlist.routes.js";
 import subRouter from "./routes/sub.routes.js";
 
-app.use("/api/v1/health", healthcheckRouter);
+app.use("/api/v1", healthcheckRouter);
 app.use("/api/v1/user", userRouter);
 app.use("/api/v1/blog", blogRouter);
 

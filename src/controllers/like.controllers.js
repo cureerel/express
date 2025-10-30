@@ -38,8 +38,8 @@ const toggleVideoLike = asyncHandler(async (req, res) => {
           new ApiResponse(
             200,
             { ...video, isLiked: false },
-            "Video Successfully Unliked",
-          ),
+            "Video Successfully Unliked"
+          )
         );
     } else {
       await Like.create({
@@ -59,8 +59,8 @@ const toggleVideoLike = asyncHandler(async (req, res) => {
           new ApiResponse(
             200,
             { ...video, isLiked: true },
-            "Video Successfully Liked",
-          ),
+            "Video Successfully Liked"
+          )
         );
     }
   } catch (error) {
@@ -97,8 +97,8 @@ const toggleCommentLike = asyncHandler(async (req, res) => {
           new ApiResponse(
             200,
             { likes: totalLike.length, isLiked: false },
-            "Comment unliked Successfully",
-          ),
+            "Comment unliked Successfully"
+          )
         );
     } else {
       await Like.create({
@@ -115,8 +115,8 @@ const toggleCommentLike = asyncHandler(async (req, res) => {
           new ApiResponse(
             200,
             { likes: totalLike.length, isLiked: true },
-            "Comment liked",
-          ),
+            "Comment liked"
+          )
         );
     }
   } catch (error) {
@@ -138,17 +138,13 @@ const getLikedVideos = asyncHandler(async (req, res) => {
           ...video.toObject(), //NOTE: convert mongoose doc to plain JS object
           likes: likeCount,
         };
-      }),
+      })
     );
 
     return res
       .status(200)
       .json(
-        new ApiResponse(
-          200,
-          videosWithLikes,
-          "All videos fetched successfully",
-        ),
+        new ApiResponse(200, videosWithLikes, "All videos fetched successfully")
       );
   } catch (error) {
     throw new ApiError(500, "Error fetching video", error);

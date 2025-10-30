@@ -5,7 +5,18 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 
 const createPost = asyncHandler(async (req, res) => {
-  const { title, excerpts, content, tags, category, readTime, slug, status, accessLevel, thumbnail } = req.body;
+  const {
+    title,
+    excerpts,
+    content,
+    tags,
+    category,
+    readTime,
+    slug,
+    status,
+    accessLevel,
+    thumbnail,
+  } = req.body;
 
   if (!title?.trim() || !excerpts?.trim() || !content?.trim()) {
     throw new ApiError(400, "Title, excerpts, and content are required");
@@ -24,14 +35,22 @@ const createPost = asyncHandler(async (req, res) => {
     category: category?.trim() || "Other",
     thumbnail: thumbnail?.trim() || "",
     readTime: readTime?.trim() || "",
-    slug: slug?.trim() || title.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""),
+    slug:
+      slug?.trim() ||
+      title
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, ""),
     status: status || "draft",
     accessLevel: accessLevel || "free",
   });
 
   await blog.save();
 
-  const populatedBlog = await Blog.findById(blog._id).populate("author", "fullname avatar username");
+  const populatedBlog = await Blog.findById(blog._id).populate(
+    "author",
+    "fullname avatar username"
+  );
   const blogObj = populatedBlog.toObject();
   const responseData = {
     ...blogObj,
@@ -52,7 +71,18 @@ const createPost = asyncHandler(async (req, res) => {
 
 const updatePost = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { title, excerpts, content, slug, tags, category, thumbnail, status, accessLevel, readTime } = req.body;
+  const {
+    title,
+    excerpts,
+    content,
+    slug,
+    tags,
+    category,
+    thumbnail,
+    status,
+    accessLevel,
+    readTime,
+  } = req.body;
 
   if (!title?.trim() || !excerpts?.trim() || !content?.trim()) {
     throw new ApiError(400, "Title, excerpts, and content are required");
@@ -85,7 +115,10 @@ const updatePost = asyncHandler(async (req, res) => {
 
   await blog.save();
 
-  const populatedBlog = await Blog.findById(id).populate("author", "fullname avatar username");
+  const populatedBlog = await Blog.findById(id).populate(
+    "author",
+    "fullname avatar username"
+  );
   const blogObj = populatedBlog.toObject();
   const responseData = {
     ...blogObj,
@@ -107,7 +140,10 @@ const updatePost = asyncHandler(async (req, res) => {
 const getBlogBySlug = asyncHandler(async (req, res) => {
   const { slug } = req.params;
 
-  const blog = await Blog.findOne({ slug }).populate("author", "fullname avatar username");
+  const blog = await Blog.findOne({ slug }).populate(
+    "author",
+    "fullname avatar username"
+  );
   if (!blog) {
     throw new ApiError(404, "Blog not found");
   }
@@ -133,7 +169,10 @@ const getBlogBySlug = asyncHandler(async (req, res) => {
 const getBlogById = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  const blog = await Blog.findById(id).populate("author", "fullname avatar username");
+  const blog = await Blog.findById(id).populate(
+    "author",
+    "fullname avatar username"
+  );
   if (!blog) {
     throw new ApiError(404, "Blog not found");
   }
@@ -156,14 +195,15 @@ const getBlogById = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, responseData, "Blog fetched successfully"));
 });
 
-
-
 const getUserBlogs = asyncHandler(async (req, res) => {
   if (!req.user?._id) {
     throw new ApiError(401, "Unauthorized - Please login to view your blogs");
   }
 
-  const blogs = await Blog.find({ author: req.user._id }).populate("author", "fullname avatar username");
+  const blogs = await Blog.find({ author: req.user._id }).populate(
+    "author",
+    "fullname avatar username"
+  );
   const formattedBlogs = blogs.map((blog) => {
     const blogObj = blog.toObject();
     return {
@@ -172,15 +212,21 @@ const getUserBlogs = asyncHandler(async (req, res) => {
       author: blogObj.author.username || blogObj.author.fullname,
       authorImg: blogObj.author.avatar || "/images/fallback.jpg",
       __v: undefined,
-      author: { _id: undefined, fullname: undefined, avatar: undefined, username: undefined },
+      author: {
+        _id: undefined,
+        fullname: undefined,
+        avatar: undefined,
+        username: undefined,
+      },
     };
   });
 
   return res
     .status(200)
-    .json(new ApiResponse(200, formattedBlogs, "User blogs fetched successfully"));
+    .json(
+      new ApiResponse(200, formattedBlogs, "User blogs fetched successfully")
+    );
 });
-
 
 const searchBlogs = asyncHandler(async (req, res) => {
   const { q } = req.query;
@@ -193,7 +239,10 @@ const searchBlogs = asyncHandler(async (req, res) => {
   const searchRegex = new RegExp(q.trim(), "i");
   console.log(`Searching blogs with title matching: ${q}`);
 
-  const blogs = await Blog.find({ title: searchRegex }).populate("author", "fullname avatar username");
+  const blogs = await Blog.find({ title: searchRegex }).populate(
+    "author",
+    "fullname avatar username"
+  );
   console.log(`Found ${blogs.length} blogs for query "${q}"`);
 
   const formattedBlogs = blogs.map((blog) => {
@@ -204,15 +253,25 @@ const searchBlogs = asyncHandler(async (req, res) => {
       author: blogObj.author.username || blogObj.author.fullname,
       authorImg: blogObj.author.avatar || "/images/fallback.jpg",
       __v: undefined,
-      author: { _id: undefined, fullname: undefined, avatar: undefined, username: undefined },
+      author: {
+        _id: undefined,
+        fullname: undefined,
+        avatar: undefined,
+        username: undefined,
+      },
     };
   });
 
   return res
     .status(200)
-    .json(new ApiResponse(200, formattedBlogs, `Found ${formattedBlogs.length} blogs`));
+    .json(
+      new ApiResponse(
+        200,
+        formattedBlogs,
+        `Found ${formattedBlogs.length} blogs`
+      )
+    );
 });
-
 
 const incrementBlogViews = asyncHandler(async (req, res) => {
   const { slug } = req.params;
@@ -225,14 +284,27 @@ const incrementBlogViews = asyncHandler(async (req, res) => {
   );
 
   if (!blog) {
-    return res.status(404).json(
-      new ApiResponse(404, null, `Blog post with slug "${slug}" not found`, false)
-    );
+    return res
+      .status(404)
+      .json(
+        new ApiResponse(
+          404,
+          null,
+          `Blog post with slug "${slug}" not found`,
+          false
+        )
+      );
   }
 
-  return res.status(200).json(
-    new ApiResponse(200, { views: blog.views }, "Views incremented successfully")
-  );
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        { views: blog.views },
+        "Views incremented successfully"
+      )
+    );
 });
 
 const getFreePublishedBlogs = asyncHandler(async (req, res) => {
@@ -252,24 +324,37 @@ const getFreePublishedBlogs = asyncHandler(async (req, res) => {
       .skip(skip)
       .limit(limit)
       .populate("author", "fullname avatar") // populate author fullname and avatar
-      .lean() // convert to plain objects for manipulation if needed
+      .lean(), // convert to plain objects for manipulation if needed
   ]);
 
   // Optional: If you want to replace author object with fullname string only, you can map:
-  const blogsFormatted = blogs.map(blog => ({
+  const blogsFormatted = blogs.map((blog) => ({
     ...blog,
     author: blog.author?.fullname || "Unknown Author",
     authorImg: blog.author?.avatar || "/images/fallback.jpg", // optional author avatar fallback
   }));
 
   return res.status(200).json(
-    new ApiResponse(200, {
-      total,
-      page,
-      limit,
-      blogs: blogsFormatted,
-    }, "Free and published blogs fetched successfully")
+    new ApiResponse(
+      200,
+      {
+        total,
+        page,
+        limit,
+        blogs: blogsFormatted,
+      },
+      "Free and published blogs fetched successfully"
+    )
   );
 });
 
-export { createPost, updatePost, getFreePublishedBlogs, getBlogBySlug, getBlogById, incrementBlogViews, getUserBlogs, searchBlogs }
+export {
+  createPost,
+  updatePost,
+  getFreePublishedBlogs,
+  getBlogBySlug,
+  getBlogById,
+  incrementBlogViews,
+  getUserBlogs,
+  searchBlogs,
+};

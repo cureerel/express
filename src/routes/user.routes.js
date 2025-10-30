@@ -1,9 +1,16 @@
 import { Router } from "express";
-import { loginUser, registerUser, logoutUser, getMe, updateCoverImage, updateAvatar } from "../controllers/user.controllers.js";
+import {
+  loginUser,
+  registerUser,
+  logoutUser,
+  getMe,
+  updateCoverImage,
+  updateAvatar,
+} from "../controllers/user.controllers.js";
 import { upload } from "../middlewares/multer.middlewares.js";
 import authMiddleware from "../middlewares/auth.middelwares.js";
 
-const router = Router()
+const router = Router();
 router.post(
   "/register",
   upload.fields([
@@ -15,7 +22,7 @@ router.post(
 
 router.route("/login").post(loginUser);
 router.route("/me").post(authMiddleware, getMe);
-router.route("/logout").post(authMiddleware,logoutUser);
+router.route("/logout").post(authMiddleware, logoutUser);
 
 router
   .route("/update-avatar")
@@ -25,5 +32,4 @@ router
   .route("/update-cover-image")
   .post(authMiddleware, upload.single("coverImage"), updateCoverImage);
 
-
-export default router
+export default router;

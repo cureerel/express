@@ -11,10 +11,6 @@ import {
   getVideosBySearch,
 } from "../controllers/video.controllers.js";
 
-
-
-
-
 const router = Router();
 
 //#region Routes

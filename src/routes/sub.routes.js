@@ -7,7 +7,6 @@ import {
   unSubscribe,
 } from "../controllers/sub.controllers.js";
 
-
 const router = Router();
 router.use(authMiddleware); // Apply verifyJWT middleware to all routes in this file
 

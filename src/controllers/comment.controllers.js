@@ -87,7 +87,7 @@ const addComment = asyncHandler(async (req, res) => {
     //NOTE: Only fetching the comment so we can populate the owner field to send to the frontend
     const comment = await Comment.findById(newComment._id).populate(
       "owner",
-      "-password -email",
+      "-password -email"
     );
 
     res.status(200).json(new ApiResponse(200, comment, "New Comment added"));

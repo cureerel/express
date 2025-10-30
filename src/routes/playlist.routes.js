@@ -1,13 +1,15 @@
-import { Router } from "express";
+import {
+	Router
+} from "express";
 
 import {
-  createPlaylist,
-  getUserPlaylists,
-  addVideoToPlaylist,
-  getPlaylistById,
-  deletePlaylist,
-  updatePlaylist,
-  removeVideoFromPlaylist,
+	createPlaylist,
+	getUserPlaylists,
+	addVideoToPlaylist,
+	getPlaylistById,
+	deletePlaylist,
+	updatePlaylist,
+	removeVideoFromPlaylist,
 } from "../controllers/playlist.controllers.js";
 
 import authMiddleware from "../middlewares/auth.middelwares.js";
